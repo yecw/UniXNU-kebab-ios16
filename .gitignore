@@ -1,0 +1,10 @@
+# Build products, caches and the fetched sources: every one of them is reproducible
+# from the recipes in this repository (see docs/plans/gfander-16k-progress.md).
+build/
+.cache/
+out/
+logs/
+refer/
+xnu-*.tar.gz
+*.log
+.DS_Store
