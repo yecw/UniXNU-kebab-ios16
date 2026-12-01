@@ -14,7 +14,7 @@ STATUS=build/boot/status.txt
 mkdir -p build/boot
 
 usage() {
-  echo "usage: scripts/build-boot.sh check|shim|fetch-refer|kernel|donor|prelink|payload|firmware|image|all" >&2
+  echo "usage: scripts/build-boot.sh check|shim|fetch-refer|kernel|donor|prelink|payload|firmware|darwinboot|image|all" >&2
   exit 2
 }
 
@@ -122,6 +122,7 @@ case $1 in
   prelink) stage_prelink ;;
   payload) stage_payload ;;
   firmware) bash scripts/prepare-firmware.sh ;;
+  darwinboot) bash scripts/build-darwinboot.sh ;;
   image) stage_image ;;
   all) stage_all ;;
   *) usage ;;

@@ -60,7 +60,7 @@ FV 为 `FD_BASE=0x9fc00000`、`FD_SIZE=0x300000`（3 MiB）。这和 `firmware/b
 
 | 文件 | 字节 | SHA-256 | 能否从本仓库重编 |
 | --- | --- | --- | --- |
-| `Platforms/OnePlus/kebabPkg/UniXNU/DarwinBoot.efi` | 26112 | `edecb31a2b9aa956500fb7ccb956568efab23c904bf66a0911fed05b07c0b96c` | 不能换用当前 `UniXNU/DarwinBoot` HEAD。`9999` 的 fdf 引用它，但补丁本身没有这个 blob，只在 `src/` 里。当前上游 DarwinBoot 明确不接受 `MH_FILESET`，boot_args 布局也不是这 26112 字节的文件。把它当作固定输入 |
+| `Platforms/OnePlus/kebabPkg/UniXNU/DarwinBoot.efi` | 26112 | `edecb31a2b9aa956500fb7ccb956568efab23c904bf66a0911fed05b07c0b96c` | 不是 [yecw/DarwinBoot](https://github.com/yecw/DarwinBoot) `5243c68` 的产物。对比见 [DARWINBOOT-YECW.md](docs/DARWINBOOT-YECW.md)。固件继续用这块钉住的 PE32 |
 | `Platforms/OnePlus/kebabPkg/UniXNU/UniXNU.efi` | 94208 | `b00af6d65552ced991e0c93d4665afb2712e5b56b0da9eb6c124bdbcd9a85d02` | 0019 引入，9999 的二进制块替换。源码提交没有钉住，不能从“最新 UniXNU”重编后当作同一文件 |
 | `Platforms/OnePlus/kebabPkg/UniXNU/UniXNUDxe.efi` | 14336 | `7f7d5d1f92f5770fa6dbf780f9bf4eabc633c09d8dfe2d9a3ba3f2d61b5217e1` | 0019 留下。最终 `kebab.fdf` 不引用它 |
 | `Silicon/Silicium/SiliciumPkg/Drivers/XnuRamDiskDxe/XnuConfigFat12.img` | 524288 | `e944fec022c4b6188c05f7d59c4ed9af365dd2293a3ef2686a6649f7babf92be` | 生成器是同目录的 `mkfat12_dir.py`，但它要嵌入上一次构建出的 `UfsPassThruDxe`、`ScsiBus`、`ScsiDisk` 和 `XnuPayloadBlockIoDxe`。最后这个驱动的 `.c/.inf` 不在公开树里（GitHub 上也没有）。FAT 里已经有 `XNUPAY.EFI`。第一次链接必须用这块镜像 |
@@ -192,14 +192,15 @@ fastboot flash boot_b build/boot/kebab-boot.img
 - `XNU_PATCH_ONLY=1 scripts/build-xnu-16k-kebab.sh`：在 `1b191cb` 上按文件名打完 464 个板级补丁和 5 个 `xnu-16k-compat` 补丁，脚本以 0 退出。有空白字符警告，没有拒绝应用的补丁。
 - `scripts/extract-donor-kernelcache.py`：range 请求取回 `kernelcache.release.iphone10b`（压缩 18176350 字节），LZFSE 解开后去掉 28 字节 FAT 头，SHA-256 等于 `2ec297bac95bcba01046fd0148e97e7e5885c05a6c18827f39f534ba375c1221`。
 - `scripts/prepare-firmware.sh`：在 `6c675501` 上应用了 `0001`–`0038` 和去掉脏标记的 `9999`。四个预编译文件的 SHA-256 与 `scripts/firmware-inputs.json` 一致，其中包括从 `src/` 补上的 `DarwinBoot.efi`。dsc 里不存在源码的 `XnuPayloadBlockIoDxe` 那一行已从检出中去掉。`c88f2796` 不在公开的 Device-Binaries 上，Binaries 留在 `a1501e0`。下一步停在缺失的 `onecrypto-bin_extdep`，没有编出 `SILICIUM_UEFI.fd`。
+- `scripts/build-darwinboot.sh`：从 yecw/DarwinBoot `5243c68` 编出 `DarwinBoot.efi`，36864 字节，SHA-256 `0682fa731baa1a1fd7a5360b0da76e51924b56181782bbb93c85b8b8cf7956df`。与钉住的 `edecb31a…` 不同，没有替换。记录在 [DARWINBOOT-YECW.md](docs/DARWINBOOT-YECW.md)。
 
-没跑：macOS/Xcode 上的内核链接和 prelink，EDK2 `build` 本身，真机 fastboot，任何 userdata 写入。
+没跑：macOS/Xcode 上的内核链接和 prelink，完整的 `SILICIUM_UEFI.fd`，真机 fastboot，任何 userdata 写入。
 
 ## 仍然阻塞完整镜像的事项
 
 1. **内核链接**只有 macOS/Xcode 能做。Linux 只保证补丁按文件名顺序打到 `1b191cb`。
 2. **`XnuPayloadBlockIoDxe` 源码未发布。** FV 依赖 FAT12 里的 `XNUPAY.EFI`。不能从源码重编这个驱动，也就不能用 `mkfat12_dir.py` 从头生成一块等价的 `XnuConfigFat12.img`。
-3. **`DarwinBoot.efi` / `UniXNU.efi` 是钉死的 PE32。** 用当前上游重新编译不会得到同一文件，也不保证 boot_args 与 8796 补丁一致。
+3. **`DarwinBoot.efi` 不能换成 yecw/DarwinBoot `5243c68` 编出的文件。** 实测 36864 字节，SHA-256 `0682fa73…`，和钉住的 26112 字节 `edecb31a…` 不同。细节在 [DARWINBOOT-YECW.md](docs/DARWINBOOT-YECW.md)。`UniXNU.efi` 仍是钉死的 PE32。
 4. **Binaries `c88f2796` 不在公开的 Device-Binaries 仓库里。** 0014 称固件字节未变。脚本因此使用 Mu 提交里的 `a1501e0`。若那次未发布的提交改了 USB 固件字节，公开树复现不了。
 5. **`onecrypto-bin_extdep`** 要由 `DeviceBuild.py --update`（stuart）下载。钉住的 git 提交里没有它，所以这次没有调用 EDK2 `build`。
 6. **prelink 根集合**是文档中的三个 bundle，不是 0609 实机镜像的完整依赖闭包。没有 macOS 链出的内核时，这一阶段不会产出。
