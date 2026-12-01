@@ -83,9 +83,15 @@ git clone --branch main --recurse-submodules https://github.com/GFander/UniXNU-k
 cd UniXNU-kebab
 ```
 
-实际路线使用 Apple OSS XNU 8796.141.3、ARM64/16 KiB 页和 `KEBAB` 板级配置；按序应用共同补丁与四个 Mac 主机补丁，经固定 Xcode/SDK/KDK 环境原生构建，再结合合法取得的 20H392 供体输入执行 ABI 核验、prelink、封包和镜像回读。0609 对应 463 个共同补丁、4 个主机补丁与 5,462 项源码清单；这不覆盖外部工具链和私有输入。
+从干净检出打出可刷 `boot_b` 镜像的入口是 [BUILDING.md](BUILDING.md)：
 
-**公开仓库尚不能保证从全新环境独立复现完整可刷镜像。** `board.toml` 等历史入口不描述当前完整实机流程，统一配方和仓库标准化仍有缺口；不提供未经复验的一键构建或刷机命令。
+```sh
+scripts/build-boot.sh all
+```
+
+它按序拉取 `feeds.toml` 里的开源依赖、应用 `patches/xnu-8796-kebab` 与 `scripts/xnu-16k-compat`、在 GFander/kebab-UEFI 指定的 Mu-Silicium 提交上打固件补丁、抽出 20H392 供体 kernelcache、做文档中的 prelink，再把 BootShim、3 MiB FV 和 64 MiB FAT 载荷拼成 96 MiB 的 Android boot 镜像。内核链接需要 macOS/Xcode。固件里的 `DarwinBoot.efi`、`UniXNU.efi` 和 `XnuConfigFat12.img` 是 kebab-UEFI 自带的预编译输入，脚本按哈希核对，不把 IPSW 或这些二进制提交进本仓库。
+
+这条入口还没有在本仓库的新提交上做过实机验收。历史实机路线仍是固定 Xcode/SDK/KDK 上的共同补丁加四个 Mac 主机补丁，再做 20H392 ABI 核验、prelink 和镜像回读。0609 对应 463 个共同补丁、4 个主机补丁与 5,462 项源码清单。`board.toml` 仍是早期描述，不是这条新入口的配置格式。
 
 | 目录 / 文档 | 用途 |
 | --- | --- |

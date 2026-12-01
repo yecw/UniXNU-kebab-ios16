@@ -1,0 +1,54 @@
+{
+  "mu_silicium": {
+    "git": "https://github.com/Project-Silicium/Mu-Silicium.git",
+    "commit": "6c6755012728c9f7de748228758bad94d1e9a660",
+    "subject": "Add Samsung Galaxy S8 and S5E8895 support (#2160)"
+  },
+  "kebab_uefi": {
+    "git": "https://github.com/GFander/kebab-UEFI.git",
+    "commit": "5d7942ba0c006b516850266a31e1cfff7cd7e3b1",
+    "patches": "patches/0001-*.patch through patches/0038-*.patch, then patches/9999-worktree.patch",
+    "note": "9999 marks Binaries and Mu_Basecore dirty but both lines keep the same commit. Those hunks are dropped; the dirty diffs were not published."
+  },
+  "submodules": {
+    "Binaries": "c88f2796c4664703e61da9bc7435f77a52a87621",
+    "Binaries_public_fallback": "a1501e0c2e642d6ac0d8f52c85af2a67b75a7799",
+    "Mu_Basecore": "cfb93724a06ff86ff5ba971413368a7809ee42a5"
+  },
+  "fd": {
+    "base": "0x9fc00000",
+    "size": "0x300000",
+    "blocks": "0x300",
+    "output": "Build/kebabPkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd"
+  },
+  "prebuilt": [
+    {
+      "path": "Platforms/OnePlus/kebabPkg/UniXNU/DarwinBoot.efi",
+      "sha256": "edecb31a2b9aa956500fb7ccb956568efab23c904bf66a0911fed05b07c0b96c",
+      "bytes": 26112,
+      "carried_by": "kebab-UEFI src/ only. 9999 references it from kebab.fdf and does not add the blob.",
+      "rebuild": "Upstream names github.com/UniXNU/DarwinBoot. Current DarwinBoot rejects MH_FILESET and its boot_args layout is not this 26112-byte binary. Keep this blob; do not substitute a newer build."
+    },
+    {
+      "path": "Platforms/OnePlus/kebabPkg/UniXNU/UniXNU.efi",
+      "sha256": "b00af6d65552ced991e0c93d4665afb2712e5b56b0da9eb6c124bdbcd9a85d02",
+      "bytes": 94208,
+      "carried_by": "patch 0019, replaced by the binary hunk in 9999",
+      "rebuild": "Prebuilt UniXNU boot manager. The source commit that produced this PE32 is not pinned."
+    },
+    {
+      "path": "Platforms/OnePlus/kebabPkg/UniXNU/UniXNUDxe.efi",
+      "sha256": "7f7d5d1f92f5770fa6dbf780f9bf4eabc633c09d8dfe2d9a3ba3f2d61b5217e1",
+      "bytes": 14336,
+      "carried_by": "patch 0019",
+      "rebuild": "Not referenced by the final kebab.fdf. Left in the tree by 0019."
+    },
+    {
+      "path": "Silicon/Silicium/SiliciumPkg/Drivers/XnuRamDiskDxe/XnuConfigFat12.img",
+      "sha256": "e944fec022c4b6188c05f7d59c4ed9af365dd2293a3ef2686a6649f7babf92be",
+      "bytes": 524288,
+      "carried_by": "binary hunk in 9999; also src/",
+      "rebuild": "scripts in-tree: mkfat12_dir.py. It embeds UfsPassThruDxe, ScsiBus, ScsiDisk and XnuPayloadBlockIoDxe from a previous Build/. XnuPayloadBlockIoDxe sources are not in the published tree, so this image is a required input. It contains XNUPAY.EFI."
+    }
+  ]
+}
