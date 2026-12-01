@@ -8,3 +8,5 @@ refer/
 xnu-*.tar.gz
 *.log
 .DS_Store
+__pycache__/
+*.pyc

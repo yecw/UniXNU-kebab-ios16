@@ -36,7 +36,7 @@ COMPAT=scripts/xnu-16k-compat
 
 # --- source and the ordered board series -----------------------------------
 if [ ! -d refer/xnu/.git ]; then
-  echo 'refer/xnu is missing; run "unixnu fetch" first' >&2
+  echo 'refer/xnu is missing; run scripts/build-boot.sh fetch-refer' >&2
   exit 1
 fi
 if [ ! -d .cache/xnu-work/.git ]; then
@@ -64,6 +64,15 @@ if [ ! -f "$STAMP" ]; then
   done
   rm -f .cache/xnu-work/.kebab-16k-*
   touch "$STAMP"
+fi
+if [ "${XNU_PATCH_ONLY:-0}" = 1 ]; then
+  echo "patches applied under .cache/xnu-work; kernel link was not started"
+  exit 0
+fi
+if [ "$(uname -s)" != Darwin ] && [ "${XNU_ALLOW_NONDARWIN:-0}" != 1 ]; then
+  echo "kernel link needs macOS with Xcode, the iphoneos SDK and a Darwin ld." >&2
+  echo "The ordered patches are already applied in .cache/xnu-work." >&2
+  exit 2
 fi
 
 # --- fakeroot: libplatform, libdispatch headers, Apple kernel headers ------
