@@ -116,13 +116,13 @@ scripts/build-boot.sh image
 ```
 0x000000  ANDROID! 头，page 0x1000，ramdisk_size = 0
 0x001000  0x70 字节 BootShim + 3 MiB FV
-0x800000  上面的 FAT（或另行用 scripts/pack-xnupay.py 打的 XNUPAY01）
+0x800000  上面的 FAT（XNUPAY.EFI 只在这里挂 FAT 卷）
 总长      0x6000000
 ```
 
 载荷不走 Android ramdisk 字段。固件从 boot 分区的固定偏移读取它。这和 `docs/FIRMWARE.md` 的测量一致。`scripts/repack-firmware.py` 仍可用于手边已经有模板镜像时只替换 FV 或载荷。
 
-`XNUPAY01` 头格式来自 kebab-UEFI `BootManager.c`（magic、version 1、512 字节头、CRC32）。公开的 `BootManager.c` 会校验这块容器；真正把 `XNUPAY.EFI` 挂成 BlockIo 的驱动源码没有发布，驱动字节在 `XnuConfigFat12.img` 里。默认镜像走 FAT 载荷，因为交接文档里 DarwinBoot 读的是 `EFI/UniXNU/unixnu.toml`。
+`0x800000` 处必须是 FAT 卷。`XnuPayloadBlockIoDxe`（`XnuConfigFat12.img` 里的 `XNUPAY.EFI`）不解析 `XNUPAY01`：它把 `boot_b` 的 `[0x800000, +80 MiB)` 原样发布成只读 BlockIo，再让 FAT 驱动挂载。`XNUPAY01` 头（magic、version 1、512 字节、CRC32）只服务于公开 `BootManager.c:1457-1600` 的 `XnuUfsPayloadCheck`，那是另一条路径，两种格式共用同一个偏移、二选一。因此 `scripts/pack-fat-payload.py` 是本入口唯一可用的载荷打包器；`scripts/pack-xnupay.py` 的产物不会被 UniXNU/DarwinBoot 读到。驱动本身约 150 行，可按反编译结果重写成开源版本，见 2026-12-02 的私有 RE 记录。
 
 ## 预期产物
 
@@ -146,12 +146,12 @@ from pathlib import Path
 b = Path('build/boot/kebab-boot.img').read_bytes()
 assert b[:8] == b'ANDROID!' and len(b) == 0x6000000
 assert struct.unpack_from('<I', b, 8)[0] == 0x300070
-assert b[0x800000:0x800001] == b'\xeb' or b[0x800000:0x800008] == b'XNUPAY01'
+assert b[0x800000:0x800003] == b'\xeb\x3c\x90'   # FAT boot sector (XNUPAY.EFI mounts FAT)
 print('layout ok', len(b))
 PY
 ```
 
-FAT 载荷的前三个字节是跳转指令 `eb 3c 90`。XNUPAY 载荷则是 `XNUPAY01`。
+FAT 载荷的前三个字节是跳转指令 `eb 3c 90`。`XNUPAY01` 容器不满足这个驱动的要求，见上。
 
 ## 刷机和恢复
 
@@ -181,7 +181,7 @@ fastboot flash boot_b build/boot/kebab-boot.img
 | 固件树、补丁和 3 MiB 构建没有入口 | `scripts/prepare-firmware.sh` + 已有的 `scripts/build-firmware.sh`（现在接收 Mu 检出路径，并在缺少包装脚本时从源码编译 BaseTools） |
 | `refer/xnu` 等依赖没有列出 | `feeds.toml` 补上 libplatform、libdispatch、AvailabilityVersions；`scripts/fetch-refer.sh` 克隆并核对提交 |
 | GFander 的 `strip_ctf.py` / `check_loader.py` / `pack-payload.py` / `pack-boot.py` | 公开仓库里没有这四个文件。CTF 剥离不在本入口里做；另外三个由上面的检查器、FAT 打包和 `assemble-bootimg.py` 按已记录的布局重写 |
-| `XNUPAY01` 打包 | 已有 `scripts/pack-xnupay.py`，头格式对齐 kebab-UEFI `BootManager.c` |
+| `XNUPAY01` 打包 | `scripts/pack-xnupay.py` 只对齐公开 `BootManager.c` 的校验路径；`XNUPAY.EFI` 不解析它，镜像的 `0x800000` 只用 `pack-fat-payload.py` 的 FAT |
 
 ## 在这台环境里跑过和没跑过的
 
